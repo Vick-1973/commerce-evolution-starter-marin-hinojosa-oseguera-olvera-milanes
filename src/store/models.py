@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -43,6 +43,13 @@ class Order(Base):
         String(40), nullable=False,
         default=DEFAULT_FULFILLMENT_CODE,
         server_default=DEFAULT_FULFILLMENT_CODE,
+    )
+    # Gift metadata stays on the order, not on each order item.
+    is_gift: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0",
+    )
+    gift_message: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default="",
     )
     subtotal_cents: Mapped[int] = mapped_column(Integer)
     shipping_cents: Mapped[int] = mapped_column(Integer)

@@ -61,6 +61,17 @@ def init_app(app: Flask) -> None:
             "CREATE UNIQUE INDEX IF NOT EXISTS uq_orders_source_external "
             "ON orders(source, external_order_id)"
         ))
+    # Same-Day Gift Orders: additive migration keeps all old orders regular.
+    gift_columns = {col["name"] for col in inspect(engine).get_columns("orders")}
+    with engine.begin() as connection:
+        if "is_gift" not in gift_columns:
+            connection.execute(text(
+                "ALTER TABLE orders ADD COLUMN is_gift BOOLEAN NOT NULL DEFAULT 0"
+            ))
+        if "gift_message" not in gift_columns:
+            connection.execute(text(
+                "ALTER TABLE orders ADD COLUMN gift_message TEXT NOT NULL DEFAULT ''"
+            ))
     app.teardown_appcontext(close_session)
 
 

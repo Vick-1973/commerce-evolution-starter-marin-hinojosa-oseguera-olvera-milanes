@@ -228,3 +228,12 @@ Create a web order with `tok_success` to demonstrate the storefront still charge
 **HTTP behavior:** 201 new order; 200 identical retry; 409 duplicate external ID with conflicting content or insufficient inventory; 400 invalid request; 401 bad key; 503 no server integration key; 415 non-JSON. Never submit an externally controlled `price_cents` or `payment_token` and expect it to override server prices/payment behavior. The integration secret is an academic demonstration credential; use a real authenticated and signed provider integration for production.
 
 **Persistence:** M3 automatically adds `source`, `external_order_id` and `external_payload_hash` to existing SQLite `orders` tables and adds a unique index on `(source, external_order_id)`. Historical orders and inventories are retained. **Do not run `reset_db.py` to migrate.**
+
+## Same-Day Change Request — Gift Orders
+
+Checkout now supports an optional **Gift order** checkbox and an optional message (maximum 200 characters). The gift flag and message are persisted on `orders` and displayed in order confirmation/history. Existing orders remain regular through an additive SQLite migration; the marketplace API, fulfillment options, inventory and payment rules are unchanged. See [`docs/same-day-gift-orders.md`](docs/same-day-gift-orders.md).
+
+```bash
+python -m pytest -v
+flask --app store run --debug
+```

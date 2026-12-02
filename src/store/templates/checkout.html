@@ -1,99 +1,275 @@
 {% extends "base.html" %}
 {% block title %}Checkout · {{ config.STORE_NAME }}{% endblock %}
 {% block content %}
-<div class="section-heading"><div><p class="eyebrow">CHECKOUT</p><h1>Complete your order</h1></div></div>
+
+<div class="section-heading">
+  <div>
+    <p class="eyebrow">CHECKOUT</p>
+    <h1>Complete your order</h1>
+  </div>
+</div>
+
 <div class="checkout-layout">
   <form method="post" class="form-card">
-    <label>Name<input required name="customer_name" autocomplete="name"></label>
-    <label>Email<input required type="email" name="customer_email" autocomplete="email"></label>
 
+    <label>
+      Name
+      <input required name="customer_name" autocomplete="name">
+    </label>
+
+    <label>
+      Email
+      <input required type="email" name="customer_email"
+             autocomplete="email">
+    </label>
+
+    <!-- Fulfillment methods -->
     <fieldset class="fulfillment-options" id="fulfillment-options">
       <legend>Fulfillment method</legend>
-      <p class="muted fulfillment-help">Choose delivery or collect your order at the store.</p>
+
+      <p class="muted fulfillment-help">
+        Choose delivery or collect your order at the store.
+      </p>
+
       {% for option in fulfillment_options %}
       <label class="fulfillment-choice">
-        <input type="radio" name="fulfillment_method" value="{{ option.code }}"
-               data-fee-cents="{{ option.fee_cents }}"
-               data-requires-address="{{ 'true' if option.requires_address else 'false' }}"
-               data-label="{{ option.label }}"
-               {% if option.code == selected_fulfillment.code %}checked{% endif %}>
-        <span class="fulfillment-choice-name">{{ option.label }}</span>
+        <input
+          type="radio"
+          name="fulfillment_method"
+          value="{{ option.code }}"
+          data-fee-cents="{{ option.fee_cents }}"
+          data-requires-address="{{ 'true' if option.requires_address else 'false' }}"
+          data-label="{{ option.label }}"
+          {% if option.code == selected_fulfillment.code %}checked{% endif %}
+        >
+        <span class="fulfillment-choice-name">
+          {{ option.label }}
+        </span>
         <strong>{{ option.fee_cents|money }}</strong>
       </label>
       {% endfor %}
     </fieldset>
 
-    <div id="shipping-address-field" {% if not selected_fulfillment.requires_address %}hidden{% endif %}>
-      <label>Shipping address
-        <textarea id="shipping-address" name="shipping_address" rows="4" autocomplete="street-address"
-          {% if selected_fulfillment.requires_address %}required{% endif %}></textarea>
+    <!-- Shipping address -->
+    <div
+      id="shipping-address-field"
+      {% if not selected_fulfillment.requires_address %}hidden{% endif %}
+    >
+      <label>
+        Shipping address
+        <textarea
+          id="shipping-address"
+          name="shipping_address"
+          rows="4"
+          autocomplete="street-address"
+          {% if selected_fulfillment.requires_address %}required{% endif %}
+        ></textarea>
       </label>
     </div>
 
+    <!-- Gift order -->
     <fieldset class="gift-options">
       <legend>Gift order</legend>
-      <label><input type="checkbox" id="is-gift" name="is_gift" value="1">
-        This order is a gift</label>
-      <div id="gift-message-field" hidden>
-        <label>Gift message (optional, up to 200 characters)
-          <textarea id="gift-message" name="gift_message" rows="3" maxlength="200"
-                    disabled placeholder="Write a short note for the recipient"></textarea>
+
+      <label class="gift-toggle" for="is-gift">
+        <input
+          class="gift-checkbox"
+          type="checkbox"
+          id="is-gift"
+          name="is_gift"
+          value="1"
+          aria-controls="gift-message-field"
+          aria-expanded="false"
+        >
+
+        <span class="gift-toggle-text">
+          <strong>This order is a gift</strong>
+          <span>
+            Add a personal message for the recipient (optional).
+          </span>
+        </span>
+      </label>
+
+      <div
+        id="gift-message-field"
+        class="gift-message-field"
+        hidden
+      >
+        <label class="gift-message-label" for="gift-message">
+          Gift message (optional, up to 200 characters)
         </label>
+
+        <textarea
+          id="gift-message"
+          name="gift_message"
+          rows="3"
+          maxlength="200"
+          disabled
+          placeholder="Write a short note for the recipient"
+        ></textarea>
+
+        <div class="gift-message-footer">
+          <small>
+            Your message will appear in the order details.
+          </small>
+          <span id="gift-message-counter" aria-live="polite">
+            0 / 200
+          </span>
+        </div>
       </div>
     </fieldset>
 
-    <label>Test payment token<input required name="payment_token" value="tok_success"><small>Use <code>tok_fail</code> to simulate a declined payment.</small></label>
-    <button>Place order</button>
+    <!-- Payment -->
+    <label>
+      Test payment token
+      <input
+        required
+        name="payment_token"
+        value="tok_success"
+      >
+      <small>
+        Use <code>tok_fail</code> to simulate a declined payment.
+      </small>
+    </label>
+
+    <button type="submit">Place order</button>
   </form>
 
+  <!-- Order summary -->
   <aside class="summary-card" aria-label="Order summary">
     <h3>Order summary</h3>
-    {% for line in lines %}<div class="summary-line"><span>{{ line.quantity }} × {{ line.product.name }}</span><span>{{ line.line_total_cents|money }}</span></div>{% endfor %}
+
+    {% for line in lines %}
+    <div class="summary-line">
+      <span>
+        {{ line.quantity }} × {{ line.product.name }}
+      </span>
+      <span>{{ line.line_total_cents|money }}</span>
+    </div>
+    {% endfor %}
+
     <hr>
-    <div class="summary-line"><span>Subtotal</span><span>{{ subtotal_cents|money }}</span></div>
-    <div class="summary-line"><span id="fulfillment-fee-label">{{ selected_fulfillment.label }}</span><span id="fulfillment-fee">{{ shipping_cents|money }}</span></div>
-    <div class="summary-line total"><span>Total</span><span id="checkout-total" data-subtotal-cents="{{ subtotal_cents }}">{{ total_cents|money }}</span></div>
-    <p class="muted fulfillment-help">All prices in MXN. Final amount is validated on the server.</p>
+
+    <div class="summary-line">
+      <span>Subtotal</span>
+      <span>{{ subtotal_cents|money }}</span>
+    </div>
+
+    <div class="summary-line">
+      <span id="fulfillment-fee-label">
+        {{ selected_fulfillment.label }}
+      </span>
+      <span id="fulfillment-fee">
+        {{ shipping_cents|money }}
+      </span>
+    </div>
+
+    <div class="summary-line total">
+      <span>Total</span>
+      <span
+        id="checkout-total"
+        data-subtotal-cents="{{ subtotal_cents }}"
+      >
+        {{ total_cents|money }}
+      </span>
+    </div>
+
+    <p class="muted fulfillment-help">
+      All prices in MXN. Final amount is validated on the server.
+    </p>
   </aside>
 </div>
+
 <script>
 (() => {
+  // Gift order behavior
   const giftCheckbox = document.getElementById('is-gift');
   const giftMessageField = document.getElementById('gift-message-field');
   const giftMessage = document.getElementById('gift-message');
-  function updateGiftFields() {
-    giftMessageField.hidden = !giftCheckbox.checked;
-    giftMessage.disabled = !giftCheckbox.checked;
-    if (!giftCheckbox.checked) giftMessage.value = '';
+  const giftMessageCounter = document.getElementById('gift-message-counter');
+
+  function updateGiftCounter() {
+    giftMessageCounter.textContent = `${giftMessage.value.length} / 200`;
   }
+
+  function updateGiftFields() {
+    const isGift = giftCheckbox.checked;
+
+    giftMessageField.hidden = !isGift;
+    giftMessage.disabled = !isGift;
+
+    giftCheckbox.setAttribute('aria-expanded', String(isGift));
+
+    if (!isGift) {
+      giftMessage.value = '';
+    }
+
+    updateGiftCounter();
+  }
+
   giftCheckbox.addEventListener('change', updateGiftFields);
+  giftMessage.addEventListener('input', updateGiftCounter);
   updateGiftFields();
 
-  const radios = document.querySelectorAll('input[name="fulfillment_method"]');
-  const addressField = document.getElementById('shipping-address-field');
-  const addressInput = document.getElementById('shipping-address');
-  const feeLabel = document.getElementById('fulfillment-fee-label');
-  const feeValue = document.getElementById('fulfillment-fee');
+  // Fulfillment behavior
+  const radios = document.querySelectorAll(
+    'input[name="fulfillment_method"]'
+  );
+
+  const addressField = document.getElementById(
+    'shipping-address-field'
+  );
+
+  const addressInput = document.getElementById(
+    'shipping-address'
+  );
+
+  const feeLabel = document.getElementById(
+    'fulfillment-fee-label'
+  );
+
+  const feeValue = document.getElementById(
+    'fulfillment-fee'
+  );
+
   const total = document.getElementById('checkout-total');
   const subtotalCents = Number(total.dataset.subtotalCents);
-  const money = cents => '$' + (cents / 100).toLocaleString('en-US', {
-    minimumFractionDigits: 2, maximumFractionDigits: 2
-  });
+
+  const money = cents => '$' + (cents / 100).toLocaleString(
+    'en-US',
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }
+  );
 
   function updateFulfillment() {
-    const selected = document.querySelector('input[name="fulfillment_method"]:checked');
+    const selected = document.querySelector(
+      'input[name="fulfillment_method"]:checked'
+    );
+
     if (!selected) return;
-    const requiresAddress = selected.dataset.requiresAddress === 'true';
+
+    const requiresAddress =
+      selected.dataset.requiresAddress === 'true';
+
     addressField.hidden = !requiresAddress;
     addressInput.required = requiresAddress;
+
     feeLabel.textContent = selected.dataset.label;
+
     const feeCents = Number(selected.dataset.feeCents);
+
     feeValue.textContent = money(feeCents);
     total.textContent = money(subtotalCents + feeCents);
   }
 
-  radios.forEach(radio => radio.addEventListener('change', updateFulfillment));
+  radios.forEach(radio => {
+    radio.addEventListener('change', updateFulfillment);
+  });
+
   updateFulfillment();
 })();
 </script>
+
 {% endblock %}

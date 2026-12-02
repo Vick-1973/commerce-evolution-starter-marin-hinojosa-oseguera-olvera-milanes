@@ -30,6 +30,18 @@
       </label>
     </div>
 
+    <fieldset class="gift-options">
+      <legend>Gift order</legend>
+      <label><input type="checkbox" id="is-gift" name="is_gift" value="1">
+        This order is a gift</label>
+      <div id="gift-message-field" hidden>
+        <label>Gift message (optional, up to 200 characters)
+          <textarea id="gift-message" name="gift_message" rows="3" maxlength="200"
+                    disabled placeholder="Write a short note for the recipient"></textarea>
+        </label>
+      </div>
+    </fieldset>
+
     <label>Test payment token<input required name="payment_token" value="tok_success"><small>Use <code>tok_fail</code> to simulate a declined payment.</small></label>
     <button>Place order</button>
   </form>
@@ -46,6 +58,17 @@
 </div>
 <script>
 (() => {
+  const giftCheckbox = document.getElementById('is-gift');
+  const giftMessageField = document.getElementById('gift-message-field');
+  const giftMessage = document.getElementById('gift-message');
+  function updateGiftFields() {
+    giftMessageField.hidden = !giftCheckbox.checked;
+    giftMessage.disabled = !giftCheckbox.checked;
+    if (!giftCheckbox.checked) giftMessage.value = '';
+  }
+  giftCheckbox.addEventListener('change', updateGiftFields);
+  updateGiftFields();
+
   const radios = document.querySelectorAll('input[name="fulfillment_method"]');
   const addressField = document.getElementById('shipping-address-field');
   const addressInput = document.getElementById('shipping-address');

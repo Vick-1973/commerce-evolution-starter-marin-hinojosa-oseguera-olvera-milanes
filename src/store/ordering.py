@@ -31,6 +31,25 @@ class InsufficientStock(OrderingError):
     pass
 
 
+class GiftValidationError(OrderingError):
+    """Gift details do not match the 200-character business constraint."""
+
+
+def normalize_gift_details(is_gift: bool = False, gift_message: str = "") -> tuple[bool, str]:
+    """Validate once, before payment, then persist through the shared core.
+
+    The marketplace uses defaults, so its existing contract stays unchanged.
+    Any text supplied for a regular order is discarded rather than persisted.
+    """
+    if not isinstance(is_gift, bool):
+        raise GiftValidationError("Gift selection must be a boolean.")
+    if not isinstance(gift_message, str):
+        raise GiftValidationError("Gift message must be text.")
+    if len(gift_message) > 200:
+        raise GiftValidationError("Gift message must not exceed 200 characters.")
+    return is_gift, gift_message.strip() if is_gift else ""
+
+
 @dataclass(frozen=True)
 class RequestedItem:
     sku: str
@@ -98,16 +117,20 @@ def save_order(
     db: Session, quote: OrderQuote, *, customer_name: str, customer_email: str,
     payment_reference: str, source: str = "storefront",
     external_order_id: str | None = None, external_payload_hash: str | None = None,
+    is_gift: bool = False, gift_message: str = "",
 ) -> Order:
     """Save a complete order and adjust inventory in one DB transaction.
 
     A conditional UPDATE guards against stock changes after the initial quote.
     The caller owns payment: marketplace must never invoke a payment processor.
     """
+    is_gift, gift_message = normalize_gift_details(is_gift, gift_message)
     order = Order(
         source=source,
         external_order_id=external_order_id,
         external_payload_hash=external_payload_hash,
+        is_gift=is_gift,
+        gift_message=gift_message,
         customer_name=customer_name,
         customer_email=customer_email,
         shipping_address=quote.shipping_address,

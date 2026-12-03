@@ -1,17 +1,144 @@
 {% extends "base.html" %}
 {% block title %}Order #{{ order.id }} · {{ config.STORE_NAME }}{% endblock %}
 {% block content %}
-<section class="order-hero"><p class="eyebrow">ORDER CONFIRMED</p><h1>Order #{{ order.id }}</h1><p>Thanks, {{ order.customer_name }}. Your order is persisted and ready for the next step.</p></section>
-<div class="order-grid">
-<section class="card-table">
-  {% for item in order.items %}
-  <div class="summary-line"><span>{{ item.quantity }} × {{ item.product_name }} <small>{{ item.sku }}</small></span><span>{{ (item.unit_price_cents * item.quantity)|money }}</span></div>
-  {% endfor %}
-  <hr>
-  <div class="summary-line"><span>Subtotal</span><span>{{ order.subtotal_cents|money }}</span></div>
-  <div class="summary-line"><span>{{ fulfillment_label }}</span><span>{{ order.shipping_cents|money }}</span></div>
-  <div class="summary-line total"><span>Total</span><span>{{ order.total_cents|money }}</span></div>
+
+<section class="order-hero">
+  <p class="eyebrow">ORDER CONFIRMED</p>
+  <h1>Order #{{ order.id }}</h1>
+  <p>
+    Thanks, {{ order.customer_name }}.
+    Your order is persisted and ready for the next step.
+  </p>
 </section>
-<aside class="summary-card"><h3>Details</h3><p><strong>{{ order.customer_email }}</strong></p><p><strong>Fulfillment:</strong> {{ fulfillment_label }}</p><p><strong>Order source:</strong> {{ order.source|title }}</p><p><strong>Gift status:</strong> {{ "Gift order" if order.is_gift else "Regular order" }}</p>{% if order.is_gift and order.gift_message %}<p><strong>Gift message:</strong> {{ order.gift_message }}</p>{% endif %}{% if order.external_order_id %}<p><strong>Marketplace order ID:</strong> {{ order.external_order_id }}</p>{% endif %}{% if order.shipping_address %}<p><strong>Ship to:</strong> {{ order.shipping_address }}</p>{% else %}<p><strong>Store Pickup:</strong> No shipping address required.</p>{% endif %}<p class="muted">Payment: {{ order.payment_reference }}<br>Status: {{ order.status }}</p></aside>
+
+<div class="order-grid">
+
+  <!-- Order products and total -->
+  <section class="card-table">
+
+    {% for item in order.items %}
+    <div class="summary-line">
+      <span>
+        {{ item.quantity }} × {{ item.product_name }}
+        <small>{{ item.sku }}</small>
+      </span>
+
+      <span>
+        {{ (item.unit_price_cents * item.quantity)|money }}
+      </span>
+    </div>
+    {% endfor %}
+
+    <hr>
+
+    <div class="summary-line">
+      <span>Subtotal</span>
+      <span>{{ order.subtotal_cents|money }}</span>
+    </div>
+
+    <div class="summary-line">
+      <span>{{ fulfillment_label }}</span>
+      <span>{{ order.shipping_cents|money }}</span>
+    </div>
+
+    <div class="summary-line total">
+      <span>Total</span>
+      <span>{{ order.total_cents|money }}</span>
+    </div>
+
+  </section>
+
+  <!-- Order details -->
+  <aside
+    class="summary-card order-details-card"
+    aria-label="Order details"
+  >
+
+    <h3>Order details</h3>
+
+    <dl class="order-details-list">
+
+      <!-- Customer email -->
+      <div class="order-detail-item">
+        <dt>Customer email</dt>
+        <dd>{{ order.customer_email }}</dd>
+      </div>
+
+      <!-- Fulfillment -->
+      <div class="order-detail-item">
+        <dt>Fulfillment</dt>
+        <dd>{{ fulfillment_label }}</dd>
+      </div>
+
+      <!-- Order source -->
+      <div class="order-detail-item">
+        <dt>Order source</dt>
+        <dd>{{ order.source|title }}</dd>
+      </div>
+
+      <!-- Gift status -->
+      <div class="order-detail-item">
+        <dt>Gift status</dt>
+        <dd>
+          {{ "Gift order" if order.is_gift else "Regular order" }}
+        </dd>
+      </div>
+
+      <!-- Gift message -->
+      {% if order.is_gift and order.gift_message %}
+      <div class="order-detail-item">
+        <dt>Gift message</dt>
+        <dd>{{ order.gift_message }}</dd>
+      </div>
+      {% endif %}
+
+      <!-- Marketplace order ID -->
+      {% if order.external_order_id %}
+      <div class="order-detail-item">
+        <dt>Marketplace order ID</dt>
+        <dd class="order-long-value">
+          {{ order.external_order_id }}
+        </dd>
+      </div>
+      {% endif %}
+
+      <!-- Shipping address -->
+      {% if order.shipping_address %}
+      <div class="order-detail-item">
+        <dt>Ship to</dt>
+        <dd>{{ order.shipping_address }}</dd>
+      </div>
+      {% else %}
+      <div class="order-detail-item">
+        <dt>Store Pickup</dt>
+        <dd>No shipping address required.</dd>
+      </div>
+      {% endif %}
+
+      <!-- Payment reference -->
+      <div class="order-detail-item">
+        <dt>Payment reference</dt>
+        <dd>
+          <code class="order-payment-ref">
+            {{ order.payment_reference }}
+          </code>
+        </dd>
+      </div>
+
+      <!-- Order status -->
+      <div class="order-detail-item">
+        <dt>Status</dt>
+        <dd>
+          <span class="order-status">
+            {{ order.status|title }}
+          </span>
+        </dd>
+      </div>
+
+    </dl>
+
+  </aside>
+
 </div>
+
 {% endblock %}
